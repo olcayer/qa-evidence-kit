@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test evidence | QA Evidence Kit</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f7;color:#172f43;font:15px/1.55 system-ui,sans-serif}
+main{max-width:1150px;margin:auto;padding:32px 4vw}
+header{background:#123047;color:white;border-radius:16px;padding:26px 30px}
+header small{color:#86e0cd;font-weight:700;letter-spacing:.14em}
+h1{font-size:clamp(26px,4vw,40px);margin:8px 0 18px;line-height:1.2}
+h2{font-size:20px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}
+.stat{border-left:2px solid #7495a7;padding-left:12px;color:#dce9ef}
+.stat strong{display:block;font-size:28px;color:white}
+.stat.passed{border-color:#61e5bc}.stat.failed{border-color:#ff9687}
+section{background:white;border:1px solid #dbe3ea;border-radius:14px;padding:22px;margin:18px 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;text-align:left}
+th,td{padding:11px 10px;border-bottom:1px solid #e5ebef;vertical-align:top}
+th{color:#456071;font-size:13px;background:#f5f8fa}
+td{overflow-wrap:anywhere}tr:last-child td{border:0}
+.tag{display:inline-block;background:#e6eef7;color:#224569;padding:2px 9px;
+border-radius:8px;font-size:13px;font-weight:650;white-space:nowrap}
+.passed,.recovered{background:#dbf6ec;color:#095841}
+.failed,.regression,.persistent_failure{background:#ffe6e0;color:#982f21}
+.unknown,.inconclusive,.ambiguous,.notice{background:#fff2cc;color:#704300}
+.stat{background:none;color:#dce9ef}
+code,pre{font:13px/1.6 ui-monospace,monospace}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8fa;padding:12px}
+summary{color:#086957;cursor:pointer;font-weight:600}
+details{min-width:110px;max-width:420px}details[open]{min-width:180px}
+.bar{display:grid;grid-template-columns:145px 1fr 52px;align-items:center;gap:12px;margin:8px 0}
+meter{width:100%;height:20px;accent-color:#087769}meter::-webkit-meter-optimum-value{background:#087769}
+.bar b{text-align:right}
+footer,p{font-size:14px;color:#496274}
+@media(max-width:600px){main{padding:12px}section,header{padding:14px}.bar{grid-template-columns:120px 1fr 38px}}
+@media print{body,header,.stat,.stat strong,header small{background:white;color:#111}
+main,section,header{padding:0}section{border:0}.scroll{overflow:visible}
+tr,pre{break-inside:avoid}table,code{font-size:10px}details{min-width:0}h2{break-after:avoid}}
+</style></head>
+<body><main><header><small>QA EVIDENCE KIT &nbsp; / &nbsp; v0.2.0</small>
+<h1>Test execution summary</h1><div class="grid">
+<div class="stat total">Total<strong>7</strong></div>
+<div class="stat passed">Passed<strong>3</strong></div>
+<div class="stat failed">Failed<strong>3</strong></div>
+<div class="stat skipped">Skipped<strong>1</strong></div>
+<div class="stat unknown">Unknown<strong>0</strong></div>
+</div></header>
+<section><h2>Regression comparison</h2><p>Baseline of 6 tests matched by stable test IDs.</p><p>Regressions <b>1</b> &middot; Recovered <b>1</b> &middot; Persistent failures <b>2</b> &middot; New tests <b>1</b> &middot; Unchanged <b>2</b></p><div class="scroll"><table><thead><tr><th scope="col">Change</th><th scope="col">Test</th><th scope="col">Baseline</th><th scope="col">Current</th></tr></thead><tbody><tr><td><span class="tag recovered">Recovered</span></td><td>cart::total</td><td><span class="tag failed">Failed</span></td><td><span class="tag passed">Passed</span></td></tr><tr><td><span class="tag new">New</span></td><td>::receipt</td><td>&mdash;</td><td><span class="tag passed">Passed</span></td></tr><tr><td><span class="tag regression">Regression</span></td><td>cart::add item</td><td><span class="tag passed">Passed</span></td><td><span class="tag failed">Failed</span></td></tr><tr><td><span class="tag persistent_failure">Persistent failure</span></td><td>/Synthetic shop/total [chromium]</td><td><span class="tag failed">Failed</span></td><td><span class="tag failed">Failed</span></td></tr><tr><td><span class="tag persistent_failure">Persistent failure</span></td><td>::checkout</td><td><span class="tag failed">Failed</span></td><td><span class="tag failed">Failed</span></td></tr></tbody></table></div></section>
+<section><h2>Input reports</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Source</th><th scope="col">Format</th><th scope="col">Tests</th><th scope="col">Warnings</th></tr></thead><tbody><tr><td>source-1</td><td>junit</td><td>5</td><td></td></tr><tr><td>source-2</td><td>playwright</td><td>2</td><td></td></tr></tbody></table></div>
+</section>
+<section><h2>Evidence categories</h2>
+<div class="bar"><span>None</span><meter aria-label="none" max="7" value="3"></meter><b>3</b></div>
+<div class="bar"><span>Assertion</span><meter aria-label="assertion" max="7" value="2"></meter><b>2</b></div>
+<div class="bar"><span>Network</span><meter aria-label="network" max="7" value="1"></meter><b>1</b></div>
+<div class="bar"><span>Retry recovery</span><meter aria-label="retry_recovery" max="7" value="1"></meter><b>1</b></div>
+<p>Patterns describe observed evidence. They do not establish root cause.</p></section>
+<section><h2>Test evidence</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Status</th><th scope="col">Test</th><th scope="col">Source</th><th scope="col">Category</th><th scope="col">Details</th><th scope="col">Fingerprint</th></tr></thead><tbody><tr><td><span class="tag failed">Failed</span></td><td>cart::add item</td><td>source-1</td><td>Assertion</td><td><details open><summary>Evidence</summary><pre>Expected item in basket </pre></details></td><td><code>804277fec68ef6c5</code></td></tr><tr><td><span class="tag passed">Passed</span></td><td>cart::total</td><td>source-1</td><td>None</td><td>&mdash;</td><td><code>fcf33dfbe13c2354</code></td></tr><tr><td><span class="tag failed">Failed</span></td><td>::checkout</td><td>source-1</td><td>Network</td><td><details open><summary>Evidence</summary><pre>ECONNREFUSED </pre></details></td><td><code>e0c3506c924efa4c</code></td></tr><tr><td><span class="tag skipped">Skipped</span></td><td>::coupon</td><td>source-1</td><td>None</td><td>&mdash;</td><td><code>fcf33dfbe13c2354</code></td></tr><tr><td><span class="tag passed">Passed</span></td><td>::receipt</td><td>source-1</td><td>None</td><td>&mdash;</td><td><code>fcf33dfbe13c2354</code></td></tr><tr><td><span class="tag passed">Passed</span></td><td>/Synthetic shop/checkout [chromium]</td><td>source-2</td><td>Retry recovery</td><td><details open><summary>Evidence</summary><pre>Timeout waiting for button</pre></details></td><td><code>d31586a004ac90cc</code></td></tr><tr><td><span class="tag failed">Failed</span></td><td>/Synthetic shop/total [chromium]</td><td>source-2</td><td>Assertion</td><td><details open><summary>Evidence</summary><pre>Expected 20 but received 10</pre></details></td><td><code>8f3bd6b956283f9d</code></td></tr></tbody></table></div>
+</section>
+<footer>Local report. Evidence may contain confidential information. Review before sharing.</footer></main></body></html>
