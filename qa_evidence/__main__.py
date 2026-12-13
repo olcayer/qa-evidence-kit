@@ -8,13 +8,16 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from .ai import advise
-from .core import ReportError, load, summarize
+from .aggregation import aggregate, resolve_inputs
+from .core import ReportError
 
 
 def arguments(argv):
     parser = argparse.ArgumentParser(description="Analyze test evidence locally")
-    parser.add_argument("report")
-    parser.add_argument("--format", required=True, choices=["junit", "playwright"])
+    parser.add_argument("report", nargs="*")
+    parser.add_argument("--junit", action="append", default=[])
+    parser.add_argument("--playwright", action="append", default=[])
+    parser.add_argument("--format", choices=["junit", "playwright"])
     parser.add_argument("--output")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--fail-on-failure", action="store_true")
@@ -45,11 +48,10 @@ def write_file(path, content):
 
 
 def execute(args):
-    check_paths([args.report], [args.output])
-    warnings = []
-    summary = summarize(load(args.report, args.format, warnings))
-    if warnings:
-        summary["warnings"] = warnings
+    reports = resolve_inputs(args)
+    check_paths([path for _, path in reports], [args.output])
+    summary = aggregate(reports)
+    warnings = summary.get("warnings", [])
     if args.ai:
         try:
             summary["ai_advice_unverified"] = advise(summary)
