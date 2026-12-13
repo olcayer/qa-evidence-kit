@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .ai import advise
 from .aggregation import aggregate, resolve_inputs
+from .comparison import baseline_rows, compare
 from .core import ReportError
 
 
@@ -19,6 +20,7 @@ def arguments(argv):
     parser.add_argument("--playwright", action="append", default=[])
     parser.add_argument("--format", choices=["junit", "playwright"])
     parser.add_argument("--output")
+    parser.add_argument("--baseline")
     parser.add_argument("--include-ids", action="store_true")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--fail-on-failure", action="store_true")
@@ -50,8 +52,13 @@ def write_file(path, content):
 
 def execute(args):
     reports = resolve_inputs(args)
-    check_paths([path for _, path in reports], [args.output])
-    summary = aggregate(reports, args.include_ids)
+    inputs = [path for _, path in reports]
+    if args.baseline:
+        inputs.append(args.baseline)
+    check_paths(inputs, [args.output])
+    summary = aggregate(reports, args.include_ids or args.baseline)
+    if args.baseline:
+        summary["comparison"] = compare(baseline_rows(args.baseline), summary["tests"])
     warnings = summary.get("warnings", [])
     if args.ai:
         try:
