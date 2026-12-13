@@ -1,3 +1,28 @@
+test_duplicate_or_conflicting (test_aggregation.Aggregation.test_duplicate_or_conflicting) ... ok
+test_limits (test_aggregation.Aggregation.test_limits) ... ok
+test_mixed (test_aggregation.Aggregation.test_mixed) ... ok
+test_no_partial_output (test_aggregation.Aggregation.test_no_partial_output) ... ok
+test_provenance (test_aggregation.Aggregation.test_provenance) ... ok
+test_same_format (test_aggregation.Aggregation.test_same_format) ... ok
+test_advice_cannot_override_gate (test_ai.Boundary.test_advice_cannot_override_gate) ... ok
+test_default_offline (test_ai.Boundary.test_default_offline) ... ok
+test_exact_request (test_ai.Boundary.test_exact_request) ... ok
+test_explicit_opt_in_only (test_ai.Boundary.test_explicit_opt_in_only) ... ok
+test_fallback (test_ai.Boundary.test_fallback) ... ok
+test_invalid_counts (test_ai.Boundary.test_invalid_counts) ... ok
+test_missing_config (test_ai.Boundary.test_missing_config) ... ok
+test_redirect_blocked (test_ai.Boundary.test_redirect_blocked) ... ok
+test_exact_output (test_cli.Compatibility.test_exact_output) ... ok
+test_missing_file (test_cli.Compatibility.test_missing_file) ... ok
+test_playwright (test_cli.Compatibility.test_playwright) ... ok
+test_ambiguous (test_comparison.Comparison.test_ambiguous) ... ok
+test_bad_baseline (test_comparison.Comparison.test_bad_baseline) ... ok
+test_gate (test_comparison.Comparison.test_gate) ... ok
+test_gate_requires_baseline (test_comparison.Comparison.test_gate_requires_baseline) ... ok
+test_legacy (test_comparison.Comparison.test_legacy) ... ok
+test_masked_legacy_identity (test_comparison.Comparison.test_masked_legacy_identity) ... ok
+test_reorder_new_missing (test_comparison.Comparison.test_reorder_new_missing) ... ok
+test_transitions (test_comparison.Comparison.test_transitions) ... ok
 test_ai_fallback (test_core.EvidenceTests.test_ai_fallback) ... ok
 test_ai_payload (test_core.EvidenceTests.test_ai_payload) ... ok
 test_cli_gate (test_core.EvidenceTests.test_cli_gate) ... ok
@@ -8,8 +33,30 @@ test_playwright (test_core.EvidenceTests.test_playwright) ... ok
 test_redaction (test_core.EvidenceTests.test_redaction) ... ok
 test_unknown (test_core.EvidenceTests.test_unknown) ... ok
 test_xml_dtd (test_core.EvidenceTests.test_xml_dtd) ... ok
+test_reproducible_release_examples (test_examples.Examples.test_reproducible_release_examples) ... ok
+test_collision (test_html.Reporting.test_collision) ... ok
+test_dual_output (test_html.Reporting.test_dual_output) ... ok
+test_empty (test_html.Reporting.test_empty) ... ok
+test_unicode (test_html.Reporting.test_unicode) ... ok
+test_untrusted_text_and_offline (test_html.Reporting.test_untrusted_text_and_offline) ... ok
+test_browser_identity (test_identity.Identity.test_browser_identity) ... ok
+test_independent_of_evidence (test_identity.Identity.test_independent_of_evidence) ... ok
+test_limit (test_security.Security.test_limit) ... ok
+test_priority (test_security.Security.test_priority) ... ok
+test_private_fields (test_security.Security.test_private_fields) ... ok
+test_redacted_fingerprint (test_security.Security.test_redacted_fingerprint) ... ok
+test_byte_boundary (test_validation.Validation.test_byte_boundary) ... ok
+test_empty (test_validation.Validation.test_empty) ... ok
+test_long_shared_path (test_validation.Validation.test_long_shared_path) ... ok
+test_malformed (test_validation.Validation.test_malformed) ... ok
+test_nested_junit (test_validation.Validation.test_nested_junit) ... ok
+test_no_overwrite (test_validation.Validation.test_no_overwrite) ... ok
+test_playwright_outcomes (test_validation.Validation.test_playwright_outcomes) ... ok
+test_setup (test_validation.Validation.test_setup) ... ok
+test_unknown_outcome (test_validation.Validation.test_unknown_outcome) ... ok
+test_utf16_dtd (test_validation.Validation.test_utf16_dtd) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 0.007s
+Ran 57 tests in 0.592s
 
 OK

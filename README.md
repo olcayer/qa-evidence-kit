@@ -1,50 +1,70 @@
-# QA Evidence Kit
+# QA Evidence Kit v0.2.0 &mdash; Evidence Reporting and Regression Analysis
 
-Local-first test evidence analysis for JUnit XML and Playwright JSON, with optional aggregate-only AI investigation advice. Independent, MIT-licensed, and free to run offline. Initial preview (0.1.0).
+Turn JUnit XML and Playwright JSON into local evidence, compare two runs and open a self-contained HTML report. MIT licensed. Python 3.10+ with no runtime dependencies. Analysis works offline. AI advice is optional and disabled by default.
 
-## Why
+## Try the synthetic example
 
-Teams using multiple test frameworks need consistent evidence without sending raw logs to a model. This CLI normalizes outcomes, identifies observable error patterns, and produces machine-readable JSON. Unlike AI-first triage, the optional model receives only counts, never test names or error messages. This is a deliberate privacy/utility trade-off, not a claim of unique functionality.
+From the repository root, run these commands in order.
 
-## Quick start
+```sh
+python -m qa_evidence --junit examples/junit.xml --playwright examples/playwright.json --output baseline.json
+python -m qa_evidence --junit examples/current.xml --playwright examples/playwright.json --baseline baseline.json --output report.json --html report.html
+```
 
-Python 3.10+; no runtime dependencies. From the extracted repository root:
+Open `report.html` locally. The baseline has six tests. Of seven current tests, three passed, three failed and one was skipped. The cart addition regressed and the total recovered. Two failures persisted. The receipt test is new. Compare with the bundled [HTML](examples/comparison.html) and [JSON](examples/comparison.json).
+
+Optional installation with `python -m pip install .` provides `qa-evidence` in place of `python -m qa_evidence`. Installing build requirements may need network access. Running from source needs only Python.
+
+## Inputs and outputs
 
 ```sh
 python -m qa_evidence examples/junit.xml --format junit
 python -m qa_evidence examples/playwright.json --format playwright --output report.json
-python -m unittest discover -s tests -v
+python -m qa_evidence examples/junit.xml --format junit --include-ids --output baseline.json
+python -m qa_evidence examples/current.xml --format junit --baseline baseline.json --fail-on-regression
 ```
 
-Optional installation: `python -m pip install .` (build dependencies may require network access). Then use `qa-evidence` instead of `python -m qa_evidence`.
+The last example intentionally exits 1. For shards use `qa-evidence a.xml b.xml --format junit`. For mixed executions repeat `--junit PATH` and `--playwright PATH` as needed. Choose one syntax per invocation. JUnit inputs are processed first in named mode, then Playwright, preserving order within each format. Repeated resolved paths are rejected. Distinct reports retain every execution, including repeated test names. An invalid input aborts analysis.
 
-## Real reports
+JSON goes to stdout unless you supply `--output PATH`. Add `--html PATH` for an offline, printable HTML copy with expandable evidence. Use different paths for each output, input and baseline. Create output directories first. Existing output files can be replaced. Keep private reports out of version control, for example under the ignored `output/` directory.
 
-Generate Playwright JSON using its JSON reporter, then pass the report path with `--format playwright`. For Cypress or other runners, configure a JUnit reporter and pass one XML report with `--format junit`. The bundled reports are synthetic examples, not captured production runs. JUnit namespaces and nonstandard retry extensions are not supported. Playwright outcomes follow the report's expected/unexpected/flaky/skipped semantics; expected failures may therefore count as passed.
+The single-report JSON keeps the v0.1.0 fields. Use `--include-ids` when saving a new single-report baseline. Combined and comparison outputs include IDs automatically. See [architecture and output fields](docs/architecture.md).
 
-Output contains status counts, evidence category counts and individual test records. Categories are observed patterns, not confirmed root causes. Retry recovery is not proof of intermittent product behavior. Fingerprints group identical redacted messages and categories, not proven shared defects.
+## Interpreting results
 
-Use `--fail-on-failure` to return exit code 1 for failed or unknown outcomes. Exit code 2 indicates an input/output error. Default exit code 0 means analysis completed, not that tests passed. Preserve the original test runner exit status in CI.
+Use Playwright's JSON reporter or a standard JUnit XML reporter. Playwright expected outcomes (including expected failures) count as passes. Flaky outcomes count as passes with retry recovery. Unexpected outcomes fail. Missing or unsupported outcomes are unknown. JUnit failure and error elements fail. Namespaces and custom retry extensions are unsupported.
 
-## Optional AI
+Choose a baseline from a comparable suite, project and environment. A regression requires a matched pass followed by a failure. A failing new test is listed as new with a failed status. Missing means absent from the supplied reports. Changed suite names or projects can prevent matching. Duplicate identities are ambiguous. Older summaries use conservative name matching. Only the supplied pair of executions is compared.
 
-Set `OPENAI_API_KEY` and `OPENAI_MODEL` in your shell environment (choose a model available to your account that supports Chat Completions). The `.env.example` file is documentation only; it is not automatically loaded.
+Categories describe observed patterns. Fingerprints group equivalent redacted evidence. Neither establishes a defect or its cause. A retry recovery alone cannot establish product instability.
 
-```sh
-python -m qa_evidence examples/junit.xml --format junit --ai
-```
+## CI gates
 
-AI is disabled by default. The opt-in request goes to OpenAI over HTTPS and includes aggregate counts only. API usage may cost money. Advice is unverified, never executed, and does not affect the gate. A failed API request leaves the local result intact. Do not use sensitive reports without authorization. Local output can still contain confidential information: redaction is best-effort, not a data-loss-prevention system.
+| Option | Returns 1 when |
+| --- | --- |
+| `--fail-on-failure` | A test failed, an outcome is unknown or Playwright reported a top-level execution error |
+| `--fail-on-empty` | The combined test count is zero |
+| `--fail-on-regression` | At least one matched pass became a failure. Requires `--baseline` |
 
-## Docker (optional)
+Gates combine with logical OR. Reports are produced before gate evaluation. Exit 0 means analysis completed without triggering a selected gate. Argument, parsing and I/O errors return 2. Empty inputs and Playwright execution errors generate warnings even without gates. Preserve the test runner's exit status in CI, including setup failures outside the report.
+
+## Privacy and optional AI
+
+Without `--ai`, the tool makes no AI request, even with credentials configured. For authorized use, set `OPENAI_API_KEY` and `OPENAI_MODEL` in the shell and explicitly add `--ai`. Choose a compatible Chat Completions model. The application does not load `.env` files. Usage may cost money.
+
+Only current total, status counts and category counts are included as evidence in the HTTPS request to OpenAI, alongside a fixed instruction and configured model. Counts can still be sensitive. Advice is unverified, never executed and cannot change a gate. Failures leave local results available. Redaction is best-effort. Inspect all local JSON and HTML before sharing. See [security](SECURITY.md).
+
+## Docker
+
+After building the image, the analysis can run with networking disabled. This example uses a POSIX shell and a read-only mount. The container runs as UID and GID 65534. To avoid host write-permission issues, redirect JSON on the host.
 
 ```sh
 docker build -t qa-evidence-kit .
-docker run --rm -v "$(pwd)/examples:/reports:ro" qa-evidence-kit /reports/junit.xml --format junit
+docker run --rm --network none --read-only -v "$PWD/examples:/in:ro" qa-evidence-kit /in/junit.xml --format junit > report.json
 ```
 
-The mount example uses a POSIX shell; adjust the path for your platform.
+For HTML, mount a separate folder writable by UID 65534 using `-v "$PWD/output:/out"` before the image name and add `--html /out/report.html` after the input arguments. Adjust mount syntax for your platform.
 
-## Contributing
+## Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [architecture](docs/architecture.md), and [verification](docs/verification.md). This is an initial release candidate, not a mature or independently audited product. No adoption or external contributor claims are made.
+Run `python -m unittest discover -s tests -v`. See [verification](docs/verification.md), [contributing](CONTRIBUTING.md), [release checklist](docs/publishing.md) and [changelog](CHANGELOG.md). The examples are synthetic. No independent security audit is claimed.

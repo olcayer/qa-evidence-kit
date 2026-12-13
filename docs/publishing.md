@@ -1,14 +1,9 @@
-# Publishing checklist
+# Release checklist
 
-Create a new public GitHub repository named `qa-evidence-kit` (or another available name). Do not initialize it with a README or license. Extract the ZIP and upload the contents of its top-level folder, including hidden `.github` and `.gitignore` files. Git CLI is recommended to preserve hidden files. Review the files and license before publishing. Run CI and address any failures. Enable private vulnerability reporting. Create a v0.1.0 preview release only after reviewing the results. Maintain the project and gather genuine feedback before claiming ecosystem impact.
-
-```sh
-git init
-git add .
-git commit -m "Initial QA Evidence Kit preview"
-git branch -M main
-git remote add origin https://github.com/olcayer/qa-evidence-kit.git
-git push -u origin main
-```
-
-The remote is an intended destination, not a verified existing repository. Authentication is required. Never commit API keys or private reports.
+1. Review changes against the previous tag and confirm that the working tree is clean. Verify MIT licensing, synthetic fixtures and the absence of private artifacts.
+2. Check that the package version, project metadata, README, changelog and generated HTML agree.
+3. Run the full tests, regenerate examples using the README commands and compare with the versions under examples. Verify both the old single-report output and a regression gate exit code of 1.
+4. Install from a clean build. Test the command outside the checkout. Build the Docker image and verify network-disabled, non-root execution.
+5. Record the exact checks and outstanding gaps in verification.md. Review the supported platforms, known limitations and security policy.
+6. After explicit maintainer authorization, submit the branch for review and check the hosted CI matrix. Resolve failures before release.
+7. Only with release authorization, merge the reviewed changes, tag the approved commit and publish the release notes. Check the published files against the approved commit. Package publication is a separate decision.
