@@ -24,10 +24,16 @@ class ReportError(ValueError):
 
 
 def redact(value):
+    """Mask common credentials before truncation and fingerprinting."""
     value = str(value)
-    value = re.sub(r"(?i)(bearer\s+|(?:api[_-]?key|password|token|secret)\s*[:=]\s*)[^\s,;]+", r"\1[REDACTED]", value)
-    value = re.sub(r"\b(?:sk-|eur-)[\w-]+", "[REDACTED]", value)
-    value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[EMAIL]", value)
+    value = re.sub(r"(?i)(\b[a-z][a-z0-9+.-]*://)[^/\s@]+@", r"\1[REDACTED]@", value)
+    value = re.sub(r"(?i)(\b(?:bearer|basic)\s+)[^\s,;]+", r"\1[REDACTED]", value)
+    value = re.sub(
+        r"""(?ix)((?:api[_-]?key|password|passwd|token|secret|session(?:[_-]?id)?|signature)
+            ["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;&]+)""",
+        r"\1[REDACTED]", value)
+    value = re.sub(r"(?i)\b(?:sk-|eur-)[\w-]+", "[REDACTED]", value)
+    value = re.sub(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[EMAIL]", value)
     return value[:2000]
 
 
