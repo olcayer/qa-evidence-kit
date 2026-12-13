@@ -58,13 +58,32 @@ def read_bounded(path, limit=LIMIT):
     return raw
 
 
+def identity(*parts):
+    """Hash ordered components separately from the evidence fingerprint."""
+    canonical = json.dumps(parts, ensure_ascii=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def cases(root):
+    stack = [(root, ())]
+    while stack:
+        node, suites = stack.pop()
+        if node.tag == "testcase":
+            yield node, suites
+        elif node.tag == "testsuite":
+            suites += (node.get("name", ""),)
+        if len(suites) > 100:
+            raise ReportError("JUnit suite nesting limit exceeded")
+        stack.extend((child, suites) for child in reversed(node))
+
+
 def junit_rows(raw):
     if re.search(rb"<!\s*(DOCTYPE|ENTITY)", raw.replace(b"\x00", b""), re.I):
         raise ReportError("XML entities and DTDs are forbidden")
     root = ET.fromstring(raw)
     if root.tag not in ("testsuite", "testsuites"):
         raise ReportError("Expected JUnit testsuite or testsuites")
-    for case in root.iter("testcase"):
+    for case, suites in cases(root):
         failure = case.find("failure")
         if failure is None:
             failure = case.find("error")
@@ -75,7 +94,9 @@ def junit_rows(raw):
         elif case.find("skipped") is not None:
             status = "skipped"
         name = case.get("classname", "") + "::" + case.get("name", "unnamed")
-        yield record(name, status, message)
+        row = record(name, status, message)
+        row["test_id"] = identity("junit", suites, case.get("classname", ""), case.get("name", ""))
+        yield row
 
 
 def objects(parent, key):
@@ -85,8 +106,11 @@ def objects(parent, key):
     return items
 
 
-def visit(suite, prefix=""):
-    prefix += "/" + suite.get("title", "")
+def visit(suite, titles=()):
+    titles += (suite.get("title", ""),)
+    if len(titles) > 100:
+        raise ReportError("Playwright suite nesting limit exceeded")
+    prefix = "/" + "/".join(titles)
     for spec in objects(suite, "specs"):
         for test in objects(spec, "tests"):
             outcome = test.get("status")
@@ -97,10 +121,13 @@ def visit(suite, prefix=""):
                     entries = [result["error"]]
                 errors.extend(error.get("message", "") for error in entries)
             name = prefix + "/" + spec.get("title", "") + " [" + test.get("projectName", "") + "]"
-            yield record(name, OUTCOMES.get(outcome, "unknown"),
+            row = record(name, OUTCOMES.get(outcome, "unknown"),
                          " ".join(errors), outcome == "flaky")
+            row["test_id"] = identity("playwright", titles, spec.get("title", ""),
+                                      test.get("projectName", ""))
+            yield row
     for child in objects(suite, "suites"):
-        yield from visit(child, prefix)
+        yield from visit(child, titles)
 
 
 def parse(raw, kind, warnings):
@@ -124,6 +151,7 @@ def load(path, kind, warnings=None):
     for row in parse(read_bounded(path), kind, warnings):
         if len(rows) >= MAX_ROWS:
             raise ReportError("Test record limit exceeded")
+        row.pop("test_id")
         rows.append(row)
     if not rows:
         warnings.append("No tests found")

@@ -24,7 +24,7 @@ def resolve_inputs(args):
     return reports
 
 
-def aggregate(reports):
+def aggregate(reports, include_ids=False):
     rows, warnings, sources = [], [], []
     remaining = MAX_BYTES
     for index, (kind, path) in enumerate(reports, 1):
@@ -38,6 +38,8 @@ def aggregate(reports):
                 raise ReportError("Test record limit exceeded")
             if len(reports) > 1:
                 row["source"] = source
+            elif not include_ids:
+                row.pop("test_id")
             rows.append(row)
         count = len(rows) - start
         if not count:

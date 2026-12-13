@@ -19,6 +19,7 @@ def arguments(argv):
     parser.add_argument("--playwright", action="append", default=[])
     parser.add_argument("--format", choices=["junit", "playwright"])
     parser.add_argument("--output")
+    parser.add_argument("--include-ids", action="store_true")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--fail-on-failure", action="store_true")
     parser.add_argument("--fail-on-empty", action="store_true")
@@ -50,7 +51,7 @@ def write_file(path, content):
 def execute(args):
     reports = resolve_inputs(args)
     check_paths([path for _, path in reports], [args.output])
-    summary = aggregate(reports)
+    summary = aggregate(reports, args.include_ids)
     warnings = summary.get("warnings", [])
     if args.ai:
         try:
