@@ -11,6 +11,7 @@ from .ai import advise
 from .aggregation import aggregate, resolve_inputs
 from .comparison import baseline_rows, compare
 from .core import ReportError
+from .html_report import render
 
 
 def arguments(argv):
@@ -20,6 +21,7 @@ def arguments(argv):
     parser.add_argument("--playwright", action="append", default=[])
     parser.add_argument("--format", choices=["junit", "playwright"])
     parser.add_argument("--output")
+    parser.add_argument("--html")
     parser.add_argument("--baseline")
     parser.add_argument("--fail-on-regression", action="store_true")
     parser.add_argument("--include-ids", action="store_true")
@@ -58,7 +60,7 @@ def execute(args):
     inputs = [path for _, path in reports]
     if args.baseline:
         inputs.append(args.baseline)
-    check_paths(inputs, [args.output])
+    check_paths(inputs, [args.output, args.html])
     summary = aggregate(reports, args.include_ids or args.baseline)
     if args.baseline:
         summary["comparison"] = compare(baseline_rows(args.baseline), summary["tests"])
@@ -69,6 +71,8 @@ def execute(args):
         except Exception:
             summary["ai_warning"] = "AI request failed; local evidence remains available."
     result = json.dumps(summary, indent=2, ensure_ascii=True) + "\n"
+    if args.html:
+        write_file(args.html, render(summary))
     if args.output:
         write_file(args.output, result)
     else:
