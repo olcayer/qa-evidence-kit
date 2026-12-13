@@ -51,3 +51,19 @@ class Comparison(unittest.TestCase):
                 code, out, err = run(J, "--format", "junit", "--baseline", path)
                 self.assertEqual((code, out), (2, ""))
                 self.assertNotIn("PRIVATE", err)
+
+    def test_gate_requires_baseline(self):
+        self.assertEqual(run(J, "--format", "junit", "--fail-on-regression")[0], 2)
+
+    def test_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            base, current = Path(d) / "base", Path(d) / "now"
+            self.assertEqual(run(J, "--format", "junit", "--include-ids", "--output", base)[0], 0)
+            args = ["--format", "junit", "--baseline", base, "--fail-on-regression"]
+            self.assertEqual(run(J, *args)[0], 0)
+            self.assertEqual(run(J, *args, "--fail-on-failure")[0], 1)
+            current.write_text(J.read_text().replace('name="add item"/>',
+                                                     'name="add item"><failure/></testcase>'))
+            code, out, _ = run(current, *args)
+            self.assertEqual(code, 1)
+            self.assertEqual(json.loads(out)["comparison"]["regressions"], 1)

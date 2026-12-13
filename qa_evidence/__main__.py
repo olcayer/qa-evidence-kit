@@ -21,6 +21,7 @@ def arguments(argv):
     parser.add_argument("--format", choices=["junit", "playwright"])
     parser.add_argument("--output")
     parser.add_argument("--baseline")
+    parser.add_argument("--fail-on-regression", action="store_true")
     parser.add_argument("--include-ids", action="store_true")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--fail-on-failure", action="store_true")
@@ -51,6 +52,8 @@ def write_file(path, content):
 
 
 def execute(args):
+    if args.fail_on_regression and not args.baseline:
+        raise ReportError("--fail-on-regression requires --baseline")
     reports = resolve_inputs(args)
     inputs = [path for _, path in reports]
     if args.baseline:
@@ -73,7 +76,8 @@ def execute(args):
     failed = any(summary["statuses"].get(s) for s in ("failed", "unknown"))
     execution_error = "Playwright reported execution errors" in warnings
     return int((args.fail_on_failure and (failed or execution_error))
-               or (args.fail_on_empty and not summary["total"]))
+               or (args.fail_on_empty and not summary["total"])
+               or (args.fail_on_regression and summary["comparison"]["regressions"] > 0))
 
 
 def main(argv=None):
