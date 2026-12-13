@@ -1,27 +1,83 @@
+"""Local evidence CLI."""
 import argparse
 import json
+import os
 import sys
+import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
-from .core import load, summarize
+
 from .ai import advise
+from .core import ReportError, load, summarize
+
+
+def arguments(argv):
+    parser = argparse.ArgumentParser(description="Analyze test evidence locally")
+    parser.add_argument("report")
+    parser.add_argument("--format", required=True, choices=["junit", "playwright"])
+    parser.add_argument("--output")
+    parser.add_argument("--ai", action="store_true")
+    parser.add_argument("--fail-on-failure", action="store_true")
+    parser.add_argument("--fail-on-empty", action="store_true")
+    return parser.parse_args(argv)
+
+
+def check_paths(inputs, outputs):
+    seen = [Path(path).resolve() for path in inputs]
+    for output in filter(None, outputs):
+        dest = Path(output).resolve()
+        if dest in seen or (dest.exists() and any(dest.samefile(p) for p in seen if p.exists())):
+            raise ReportError("Use distinct input and output files")
+        if dest.exists() and not dest.is_file():
+            raise ReportError("Expected a regular output file")
+        seen.append(dest)
+
+
+def write_file(path, content):
+    with tempfile.NamedTemporaryFile(dir=Path(path).parent, delete=False) as stream:
+        try:
+            stream.write(content.encode("utf-8"))
+            stream.close()
+            os.replace(stream.name, path)
+        finally:
+            stream.close()
+            Path(stream.name).unlink(missing_ok=True)
+
+
+def execute(args):
+    check_paths([args.report], [args.output])
+    warnings = []
+    summary = summarize(load(args.report, args.format, warnings))
+    if warnings:
+        summary["warnings"] = warnings
+    if args.ai:
+        try:
+            summary["ai_advice_unverified"] = advise(summary)
+        except Exception:
+            summary["ai_warning"] = "AI request failed; local evidence remains available."
+    result = json.dumps(summary, indent=2, ensure_ascii=True) + "\n"
+    if args.output:
+        write_file(args.output, result)
+    else:
+        print(result, end="")
+    failed = any(summary["statuses"].get(s) for s in ("failed", "unknown"))
+    execution_error = "Playwright reported execution errors" in warnings
+    return int((args.fail_on_failure and (failed or execution_error))
+               or (args.fail_on_empty and not summary["total"]))
+
 
 def main(argv=None):
-    p=argparse.ArgumentParser(description='Analyze test evidence locally')
-    p.add_argument('report'); p.add_argument('--format',required=True,choices=['junit','playwright'])
-    p.add_argument('--output'); p.add_argument('--ai',action='store_true'); p.add_argument('--fail-on-failure',action='store_true')
-    a=p.parse_args(argv)
+    args = arguments(argv)
     try:
-        summary=summarize(load(a.report,a.format))
-        if a.ai:
-            try: summary['ai_advice_unverified']=advise(summary)
-            except Exception: summary['ai_warning']='AI request failed; local evidence remains available.'
-        result=json.dumps(summary,indent=2,ensure_ascii=True)+'\n'
-        if a.output: Path(a.output).write_text(result,encoding='utf-8')
-        else: print(result,end='')
-        return 1 if a.fail_on_failure and any(summary['statuses'].get(s,0) for s in ('failed','unknown')) else 0
-    except (ValueError,OSError,TypeError,KeyError,AttributeError,RecursionError) as exc:
-        print('Unable to process report: '+type(exc).__name__,file=sys.stderr); return 2
-    except Exception as exc:
-        print('Unable to process report: '+type(exc).__name__,file=sys.stderr); return 2
+        return execute(args)
+    except ReportError as exc:
+        print(f"Unable to process report: {exc}", file=sys.stderr)
+    except OSError:
+        print("Check input files and output directory permissions.", file=sys.stderr)
+    except (ValueError, TypeError, AttributeError, LookupError, RecursionError, ET.ParseError):
+        print("Malformed report. Check format, encoding and structure.", file=sys.stderr)
+    return 2
 
-if __name__=='__main__': sys.exit(main())
+
+if __name__ == "__main__":
+    sys.exit(main())

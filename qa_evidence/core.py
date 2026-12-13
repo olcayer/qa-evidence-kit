@@ -1,73 +1,131 @@
-"""Normalize test reports and derive conservative evidence labels."""
+"""Bounded parsing and conservative evidence classification."""
+import hashlib
 import json
 import re
-import hashlib
-from pathlib import Path
-from collections import Counter
 import xml.etree.ElementTree as ET
+from collections import Counter
+from pathlib import Path
 
 LIMIT = 10_000_000
+MAX_ROWS = 100_000
+OUTCOMES = {"expected": "passed", "unexpected": "failed",
+            "flaky": "passed", "skipped": "skipped"}
+PATTERNS = {
+    "network": r"ECONN|ENOTFOUND|network error",
+    "timeout": r"timeout|timed out",
+    "assertion": r"assert|expected|expect\(",
+}
+STATUSES = {"passed", "failed", "skipped", "unknown"}
+CATEGORIES = {"none", "retry_recovery", "unknown", *PATTERNS}
+
+
+class ReportError(ValueError):
+    """Only fixed, safe diagnostics belong here."""
+
 
 def redact(value):
     value = str(value)
-    value = re.sub(r'(?i)(bearer\s+|(?:api[_-]?key|password|token|secret)\s*[:=]\s*)[^\s,;]+', r'\1[REDACTED]', value)
-    value = re.sub(r'\b(?:sk-|eur-)[\w-]+', '[REDACTED]', value)
-    value = re.sub(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}', '[EMAIL]', value)
+    value = re.sub(r"(?i)(bearer\s+|(?:api[_-]?key|password|token|secret)\s*[:=]\s*)[^\s,;]+", r"\1[REDACTED]", value)
+    value = re.sub(r"\b(?:sk-|eur-)[\w-]+", "[REDACTED]", value)
+    value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[EMAIL]", value)
     return value[:2000]
 
-def record(name, status, message='', retry=False):
-    message = redact(message)
-    category = 'none'
-    if retry:
-        category = 'retry_recovery'
-    elif status == 'failed':
-        category = 'unknown'
-        for label, pattern in [('network', r'ECONN|ENOTFOUND|network error'), ('timeout', r'timeout|timed out'), ('assertion', r'assert|expected|expect\(')]:
-            if re.search(pattern, message, re.I):
-                category = label
-                break
-    return dict(name=redact(name), status=status, evidence=message, category=category,
-                fingerprint=hashlib.sha256((category+'\n'+message).encode()).hexdigest()[:16])
 
-def load(path, kind):
-    path = Path(path)
-    with path.open('rb') as f:
-        raw = f.read(LIMIT+1)
-    if len(raw)>LIMIT:
-        raise ValueError('Report exceeds 10 MB limit')
-    rows=[]
-    if kind=='junit':
-        if re.search(rb'<!\s*(DOCTYPE|ENTITY)', raw.replace(b'\x00',b''), re.I):
-            raise ValueError('XML declarations for entities and DTDs are forbidden')
-        root=ET.fromstring(raw)
-        if root.tag not in ('testsuite','testsuites'):
-            raise ValueError('Expected JUnit testsuite or testsuites')
-        for case in root.iter('testcase'):
-            failure=case.find('failure')
-            if failure is None: failure=case.find('error')
-            status='failed' if failure is not None else 'skipped' if case.find('skipped') is not None else 'passed'
-            message=(failure.get('message','')+' '+(failure.text or '')) if failure is not None else ''
-            rows.append(record(case.get('classname','')+'::'+case.get('name','unnamed'),status,message))
-    elif kind=='playwright':
-        data=json.loads(raw)
-        if not isinstance(data,dict) or not isinstance(data.get('suites'),list):
-            raise ValueError('Expected Playwright JSON suites')
-        def visit(suite, prefix=''):
-            prefix=prefix+'/'+suite.get('title','')
-            for spec in suite.get('specs',[]):
-                for test in spec.get('tests',[]):
-                    results=test.get('results',[])
-                    outcome=test.get('status')
-                    status={'expected':'passed','unexpected':'failed','flaky':'passed','skipped':'skipped'}.get(outcome,'unknown')
-                    errors=[]
-                    for result in results:
-                        for error in result.get('errors',[]) or ([result['error']] if result.get('error') else []):
-                            errors.append(error.get('message',''))
-                    rows.append(record(prefix+'/'+spec.get('title','')+' ['+test.get('projectName','')+']',status,' '.join(errors),outcome=='flaky'))
-            for child in suite.get('suites',[]): visit(child,prefix)
-        for suite in data['suites']: visit(suite)
-    else: raise ValueError('Unsupported format')
+def record(name, status, message="", retry=False):
+    message = redact(message)
+    category = "none"
+    if retry:
+        category = "retry_recovery"
+    elif status == "failed":
+        category = next((label for label, pattern in PATTERNS.items()
+                         if re.search(pattern, message, re.I)), "unknown")
+    digest = hashlib.sha256((category + "\n" + message).encode()).hexdigest()
+    return dict(name=redact(name), status=status, evidence=message,
+                category=category, fingerprint=digest[:16])
+
+
+def read_bounded(path, limit=LIMIT):
+    with Path(path).open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ReportError("Input byte limit exceeded")
+    return raw
+
+
+def junit_rows(raw):
+    if re.search(rb"<!\s*(DOCTYPE|ENTITY)", raw.replace(b"\x00", b""), re.I):
+        raise ReportError("XML entities and DTDs are forbidden")
+    root = ET.fromstring(raw)
+    if root.tag not in ("testsuite", "testsuites"):
+        raise ReportError("Expected JUnit testsuite or testsuites")
+    for case in root.iter("testcase"):
+        failure = case.find("failure")
+        if failure is None:
+            failure = case.find("error")
+        status, message = "passed", ""
+        if failure is not None:
+            status = "failed"
+            message = failure.get("message", "") + " " + (failure.text or "")
+        elif case.find("skipped") is not None:
+            status = "skipped"
+        name = case.get("classname", "") + "::" + case.get("name", "unnamed")
+        yield record(name, status, message)
+
+
+def objects(parent, key):
+    items = parent.get(key, [])
+    if not isinstance(items, list) or not all(isinstance(x, dict) for x in items):
+        raise ReportError("Expected an array of Playwright objects")
+    return items
+
+
+def visit(suite, prefix=""):
+    prefix += "/" + suite.get("title", "")
+    for spec in objects(suite, "specs"):
+        for test in objects(spec, "tests"):
+            outcome = test.get("status")
+            errors = []
+            for result in objects(test, "results"):
+                entries = objects(result, "errors")
+                if not entries and result.get("error"):
+                    entries = [result["error"]]
+                errors.extend(error.get("message", "") for error in entries)
+            name = prefix + "/" + spec.get("title", "") + " [" + test.get("projectName", "") + "]"
+            yield record(name, OUTCOMES.get(outcome, "unknown"),
+                         " ".join(errors), outcome == "flaky")
+    for child in objects(suite, "suites"):
+        yield from visit(child, prefix)
+
+
+def parse(raw, kind, warnings):
+    if kind == "junit":
+        yield from junit_rows(raw)
+    elif kind == "playwright":
+        data = json.loads(raw)
+        if not isinstance(data, dict) or "suites" not in data:
+            raise ReportError("Expected Playwright JSON with a suites array")
+        if objects(data, "errors"):
+            warnings.append("Playwright reported execution errors")
+        for suite in objects(data, "suites"):
+            yield from visit(suite)
+    else:
+        raise ReportError("Unsupported format")
+
+
+def load(path, kind, warnings=None):
+    warnings = [] if warnings is None else warnings
+    rows = []
+    for row in parse(read_bounded(path), kind, warnings):
+        if len(rows) >= MAX_ROWS:
+            raise ReportError("Test record limit exceeded")
+        rows.append(row)
+    if not rows:
+        warnings.append("No tests found")
     return rows
 
+
 def summarize(rows):
-    return {'total':len(rows),'statuses':dict(Counter(r['status'] for r in rows)), 'categories':dict(Counter(r['category'] for r in rows)), 'tests':rows}
+    return {"total": len(rows),
+            "statuses": dict(Counter(r["status"] for r in rows)),
+            "categories": dict(Counter(r["category"] for r in rows)),
+            "tests": rows}
