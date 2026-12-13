@@ -17,3 +17,29 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m qa_evidence examples/junit.xml --format junit --output report.json
       - run: python -m qa_evidence examples/playwright.json --format playwright
+      - name: Check mixed reports and baseline compatibility
+        run: |
+          python -m qa_evidence --junit examples/junit.xml --playwright examples/playwright.json --baseline examples/sample-output.json --html report.html --output mixed.json
+          python -c "import json, pathlib; r=json.loads(pathlib.Path('mixed.json').read_text()); assert r['total']==6 and r['comparison']['persistent_failures']==2 and 'Total<strong>6' in pathlib.Path('report.html').read_text(encoding='utf8')"
+
+  distribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Smoke-test the installed command outside the checkout
+        run: |
+          python -m pip install --no-deps .
+          cd "$RUNNER_TEMP"
+          qa-evidence "$GITHUB_WORKSPACE/examples/junit.xml" --format junit --output installed.json
+          python -c "import json; assert json.load(open('installed.json'))['total']==4"
+      - name: Verify offline container and non-root output
+        run: |
+          docker build -t qa-evidence-kit:ci .
+          test "$(docker inspect -f '{{.Config.User}}' qa-evidence-kit:ci)" = 65534:65534
+          mkdir output
+          sudo chown 65534:65534 output
+          docker run --rm --network none --read-only -v "$PWD/examples:/in:ro" -v "$PWD/output:/out" qa-evidence-kit:ci --junit /in/junit.xml --playwright /in/playwright.json --html /out/result.html --output /out/result.json
+          sudo python3 -c "import json, pathlib; assert json.load(open('output/result.json'))['total']==6 and 'Failed<strong>3' in pathlib.Path('output/result.html').read_text()"

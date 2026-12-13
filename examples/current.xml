@@ -1,0 +1,7 @@
+<testsuite name="Synthetic shop">
+  <testcase classname="cart" name="add item"><failure message="Expected item in basket"/></testcase>
+  <testcase classname="cart" name="total"/>
+  <testcase name="checkout"><error message="ECONNREFUSED"/></testcase>
+  <testcase name="coupon"><skipped/></testcase>
+  <testcase name="receipt"/>
+</testsuite>

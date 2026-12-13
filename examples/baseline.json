@@ -1,0 +1,82 @@
+{
+  "total": 6,
+  "statuses": {
+    "passed": 2,
+    "failed": 3,
+    "skipped": 1
+  },
+  "categories": {
+    "none": 2,
+    "assertion": 2,
+    "network": 1,
+    "retry_recovery": 1
+  },
+  "tests": [
+    {
+      "name": "cart::add item",
+      "status": "passed",
+      "evidence": "",
+      "category": "none",
+      "fingerprint": "fcf33dfbe13c2354",
+      "test_id": "530b95050a1529cc15862e16e791ab18171b1fabbd384e1725ef9659000b3f3f",
+      "source": "source-1"
+    },
+    {
+      "name": "cart::total",
+      "status": "failed",
+      "evidence": "Expected 20 but received 10 ",
+      "category": "assertion",
+      "fingerprint": "cc684bfcfe158d3f",
+      "test_id": "2133498505199fa4b68a1125df91ddd420a4a83e31e72e6193b76c0d879b66a1",
+      "source": "source-1"
+    },
+    {
+      "name": "::checkout",
+      "status": "failed",
+      "evidence": "ECONNREFUSED ",
+      "category": "network",
+      "fingerprint": "e0c3506c924efa4c",
+      "test_id": "e5a3317e2b983b1115869324864ee070f0d6fdbceca68436cfccc2115ab7da2a",
+      "source": "source-1"
+    },
+    {
+      "name": "::coupon",
+      "status": "skipped",
+      "evidence": "",
+      "category": "none",
+      "fingerprint": "fcf33dfbe13c2354",
+      "test_id": "2d832ed94f86b0c3a7768849c8356b0538df4a16f77d9ed6be7bac9669c4ca31",
+      "source": "source-1"
+    },
+    {
+      "name": "/Synthetic shop/checkout [chromium]",
+      "status": "passed",
+      "evidence": "Timeout waiting for button",
+      "category": "retry_recovery",
+      "fingerprint": "d31586a004ac90cc",
+      "test_id": "f5171c7cb6c97a73f71aedb0d1d7fe6b17a027a488581cce0f991171edab562b",
+      "source": "source-2"
+    },
+    {
+      "name": "/Synthetic shop/total [chromium]",
+      "status": "failed",
+      "evidence": "Expected 20 but received 10",
+      "category": "assertion",
+      "fingerprint": "8f3bd6b956283f9d",
+      "test_id": "7d408cb992b27dfaecbd19001f45838047cc91eae5bb8c1c042858a960b8c6eb",
+      "source": "source-2"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "format": "junit",
+      "total": 4
+    },
+    {
+      "id": "source-2",
+      "format": "playwright",
+      "total": 2
+    }
+  ]
+}
