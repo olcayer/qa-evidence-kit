@@ -1,6 +1,6 @@
 # Security policy
 
-Report issues against the current preview with the exact version and platform. The v0.2.0 work on this branch is pending publication. Use GitHub private vulnerability reporting if enabled. Otherwise request a private contact channel without posting sensitive details. Never attach private test data, credentials or generated reports to public issues.
+Report issues against the current release (v0.2.0) with the exact version and platform. Use GitHub private vulnerability reporting if enabled. Otherwise request a private contact channel without posting sensitive details. Never attach private test data, credentials or generated reports to public issues.
 
 ## Trust boundaries
 

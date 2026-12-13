@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 &mdash; Evidence Reporting and Regression Analysis (pending release)
+## 0.2.0 &mdash; Evidence Reporting and Regression Analysis
 
 - Combine JUnit XML and Playwright JSON with per-source counts and bounded inputs.
 - Generate self-contained offline HTML from the same evidence as JSON.
