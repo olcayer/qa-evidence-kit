@@ -55,6 +55,7 @@ class Boundary(unittest.TestCase):
     def test_fallback(self, http):
         read = http.return_value.__enter__.return_value.read
         for response in [b"bad", b"{}", b'{"choices":[]}', b"x" * 1000001,
+                         br'{"choices":[{"message":{"content":"\ud800"}}]}',
                          b'{"choices":[{"message":{"content":42}}]}', TimeoutError("PRIVATE")]:
             read.side_effect = [response]
             code, out, err = run(EX / "junit.xml", "--format", "junit", "--ai", "--fail-on-failure")

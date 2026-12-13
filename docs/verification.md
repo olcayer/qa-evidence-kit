@@ -28,6 +28,8 @@ Run `python -m unittest discover -s tests -v` from the repository root. Linux ch
 - Opened the generated synthetic HTML in offline Chrome using local Playwright automation at widths 1,280 and 375 pixels. Checked summary counters, seven evidence rows, expandable details and absence of page-level overflow. Wide tables scroll horizontally on narrow screens. Only the local file was requested.
 - Tested synthetic redaction, escaped HTML, input limits, malformed data, output collisions, exact aggregate request content, redirect rejection, timeouts, malformed responses and AI gate independence. AI HTTP transport was mocked. No real credentials or live model calls were needed.
 
-## Outstanding external checks
+## Final pre-push review
 
-Hosted GitHub Actions was not run. Local matrix results do not establish a hosted CI result. No push, remote issue creation, merge, release tag, package upload or publication was performed. No live AI service, production reporter fixture, external audit or large-scale performance benchmark was used. These results do not establish compatibility with all reporter dialects.
+The final review added a malformed Unicode case to the mocked AI fallback test. Advice that cannot be encoded as UTF-8 now produces a warning before rendering. All 57 tests passed again on Windows Python 3.14 and Linux Python 3.10, 3.12 and 3.14. The CLI, Docker and offline browser checks passed again.
+
+See the pull request checks for hosted GitHub Actions results. No live AI service, production reporter fixture, external audit or large-scale performance benchmark was used. These results do not establish compatibility with all reporter dialects.

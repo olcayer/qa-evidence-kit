@@ -49,4 +49,7 @@ def advise(summary):
     content = data["choices"][0]["message"]["content"]
     if not isinstance(content, str) or not content.strip():
         raise ValueError("Unexpected AI response")
-    return content[:4000]
+    advice = content[:4000]
+    # JSON allows escaped lone surrogates that would break UTF-8 HTML output.
+    advice.encode("utf-8")
+    return advice
