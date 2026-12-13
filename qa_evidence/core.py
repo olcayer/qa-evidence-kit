@@ -8,6 +8,8 @@ from pathlib import Path
 
 LIMIT = 10_000_000
 MAX_ROWS = 100_000
+MAX_NAME = 8192
+EXECUTION_ERROR = "Playwright reported execution errors"
 OUTCOMES = {"expected": "passed", "unexpected": "failed",
             "flaky": "passed", "skipped": "skipped"}
 PATTERNS = {
@@ -26,7 +28,7 @@ class ReportError(ValueError):
 def redact(value):
     """Mask common credentials before truncation and fingerprinting."""
     value = str(value)
-    value = re.sub(r"(?i)(\b[a-z][a-z0-9+.-]*://)[^/\s@]+@", r"\1[REDACTED]@", value)
+    value = re.sub(r"(?i)(\b[a-z][a-z0-9+.-]{0,31}://)[^/\s@]+@", r"\1[REDACTED]@", value)
     value = re.sub(r"(?i)(\b(?:bearer|basic)\s+)[^\s,;]+", r"\1[REDACTED]", value)
     value = re.sub(
         r"""(?ix)((?:api[_-]?key|password|passwd|token|secret|session(?:[_-]?id)?|signature)
@@ -72,6 +74,8 @@ def cases(root):
             yield node, suites
         elif node.tag == "testsuite":
             suites += (node.get("name", ""),)
+        if node.tag == "testsuite" and sum(map(len, suites)) > MAX_NAME:
+            raise ReportError("Suite path too long")
         if len(suites) > 100:
             raise ReportError("JUnit suite nesting limit exceeded")
         stack.extend((child, suites) for child in reversed(node))
@@ -111,7 +115,11 @@ def visit(suite, titles=()):
     if len(titles) > 100:
         raise ReportError("Playwright suite nesting limit exceeded")
     prefix = "/" + "/".join(titles)
+    if len(prefix) > MAX_NAME:
+        raise ReportError("Suite path too long")
     for spec in objects(suite, "specs"):
+        if len(spec.get("title", "")) > MAX_NAME:
+            raise ReportError("Specification title too long")
         for test in objects(spec, "tests"):
             outcome = test.get("status")
             errors = []
@@ -138,7 +146,7 @@ def parse(raw, kind, warnings):
         if not isinstance(data, dict) or "suites" not in data:
             raise ReportError("Expected Playwright JSON with a suites array")
         if objects(data, "errors"):
-            warnings.append("Playwright reported execution errors")
+            warnings.append(EXECUTION_ERROR)
         for suite in objects(data, "suites"):
             yield from visit(suite)
     else:

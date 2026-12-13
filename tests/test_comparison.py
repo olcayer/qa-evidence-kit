@@ -67,3 +67,9 @@ class Comparison(unittest.TestCase):
             code, out, _ = run(current, *args)
             self.assertEqual(code, 1)
             self.assertEqual(json.loads(out)["comparison"]["regressions"], 1)
+
+    def test_masked_legacy_identity(self):
+        for name in ("token=[REDACTED]", "[EMAIL]", "x" * 2000):
+            diff = compare([dict(name=name, status="passed")], [dict(name=name, status="failed")])
+            self.assertEqual(diff["ambiguous"], 1)
+            self.assertEqual(diff["regressions"], 0)

@@ -44,3 +44,22 @@ class Validation(unittest.TestCase):
         with patch("qa_evidence.__main__.write_file") as write:
             self.assertEqual(run(path, "--format", "junit", "--output", path)[0], 2)
             write.assert_not_called()
+
+    def test_utf16_dtd(self):
+        self.assertEqual(self.invoke("<!DOCTYPE x><testsuite/>".encode("utf-16"), "junit")[0], 2)
+
+    def test_long_shared_path(self):
+        raw = b'<testsuite name="' + b'x' * 8193 + b'"><testcase/></testsuite>'
+        self.assertEqual(self.invoke(raw, "junit")[0], 2)
+
+    def test_unknown_outcome(self):
+        raw = b'{"suites":[{"specs":[{"tests":[{"status":"other"}]}]}]}'
+        self.assertEqual(self.invoke(raw, "playwright", "--fail-on-failure")[0], 1)
+
+    def test_nested_junit(self):
+        raw = b'<testsuites><testsuite><testcase><error>Timeout</error></testcase></testsuite></testsuites>'
+        self.assertEqual(json.loads(self.invoke(raw, "junit")[1])["categories"], {"timeout": 1})
+
+    def test_playwright_outcomes(self):
+        raw = b'{"suites":[{"specs":[{"tests":[{"status":"expected"},{"status":"skipped"}]}]}]}'
+        self.assertEqual(json.loads(self.invoke(raw)[1])["statuses"], {"passed": 1, "skipped": 1})

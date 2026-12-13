@@ -1,4 +1,8 @@
+import io
 import json
+from contextlib import redirect_stderr
+from qa_evidence.__main__ import main
+from qa_evidence.ai import NoRedirect
 import os
 import unittest
 from unittest.mock import patch
@@ -65,3 +69,14 @@ class Boundary(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(len(json.loads(out)["ai_advice_unverified"]), 4000)
         self.assertEqual(http.call_args.kwargs["timeout"], 30)
+
+    def test_explicit_opt_in_only(self, http):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            main(["--junit", str(EX / "junit.xml"), "--a"])
+        self.assertEqual(error.exception.code, 2)
+        http.assert_not_called()
+
+    def test_redirect_blocked(self, http):
+        with self.assertRaises(ValueError):
+            NoRedirect().redirect_request(None)
+        http.assert_not_called()

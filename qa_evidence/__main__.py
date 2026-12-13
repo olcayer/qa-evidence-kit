@@ -10,22 +10,22 @@ from pathlib import Path
 from .ai import advise
 from .aggregation import aggregate, resolve_inputs
 from .comparison import baseline_rows, compare
-from .core import ReportError
+from .core import EXECUTION_ERROR, ReportError
 from .html_report import render
 
 
 def arguments(argv):
-    parser = argparse.ArgumentParser(description="Analyze test evidence locally")
+    parser = argparse.ArgumentParser(allow_abbrev=False, description="Analyze test evidence locally")
     parser.add_argument("report", nargs="*")
     parser.add_argument("--junit", action="append", default=[])
     parser.add_argument("--playwright", action="append", default=[])
     parser.add_argument("--format", choices=["junit", "playwright"])
-    parser.add_argument("--output")
-    parser.add_argument("--html")
-    parser.add_argument("--baseline")
+    parser.add_argument("--output", help="Write JSON to a file instead of stdout")
+    parser.add_argument("--html", help="Also write standalone offline HTML")
+    parser.add_argument("--baseline", help="Compare with QA Evidence Kit JSON")
     parser.add_argument("--fail-on-regression", action="store_true")
-    parser.add_argument("--include-ids", action="store_true")
-    parser.add_argument("--ai", action="store_true")
+    parser.add_argument("--include-ids", action="store_true", help="Save stable IDs for baseline matching")
+    parser.add_argument("--ai", action="store_true", help="Send aggregate counts to OpenAI")
     parser.add_argument("--fail-on-failure", action="store_true")
     parser.add_argument("--fail-on-empty", action="store_true")
     return parser.parse_args(argv)
@@ -35,6 +35,8 @@ def check_paths(inputs, outputs):
     seen = [Path(path).resolve() for path in inputs]
     for output in filter(None, outputs):
         dest = Path(output).resolve()
+        if not dest.parent.is_dir():
+            raise ReportError("Output directory must exist")
         if dest in seen or (dest.exists() and any(dest.samefile(p) for p in seen if p.exists())):
             raise ReportError("Use distinct input and output files")
         if dest.exists() and not dest.is_file():
@@ -61,7 +63,7 @@ def execute(args):
     if args.baseline:
         inputs.append(args.baseline)
     check_paths(inputs, [args.output, args.html])
-    summary = aggregate(reports, args.include_ids or args.baseline)
+    summary = aggregate(reports, args.include_ids or bool(args.baseline))
     if args.baseline:
         summary["comparison"] = compare(baseline_rows(args.baseline), summary["tests"])
     warnings = summary.get("warnings", [])
@@ -72,13 +74,14 @@ def execute(args):
             summary["ai_warning"] = "AI request failed; local evidence remains available."
     result = json.dumps(summary, indent=2, ensure_ascii=True) + "\n"
     if args.html:
-        write_file(args.html, render(summary))
+        page = render(summary)
+        write_file(args.html, page)
     if args.output:
         write_file(args.output, result)
     else:
         print(result, end="")
     failed = any(summary["statuses"].get(s) for s in ("failed", "unknown"))
-    execution_error = "Playwright reported execution errors" in warnings
+    execution_error = EXECUTION_ERROR in warnings
     return int((args.fail_on_failure and (failed or execution_error))
                or (args.fail_on_empty and not summary["total"])
                or (args.fail_on_regression and summary["comparison"]["regressions"] > 0))

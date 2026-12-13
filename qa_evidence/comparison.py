@@ -65,7 +65,9 @@ def compare(previous, current):
         a, b = old[identifier], new[identifier]
         before = a[0]["status"] if len(a) == 1 else None
         after = b[0]["status"] if len(b) == 1 else None
-        if len(a) > 1 or len(b) > 1:
+        masked = key == "name" and (len(identifier) == 2000 or "[REDACTED]" in identifier
+                                    or "[EMAIL]" in identifier)
+        if len(a) > 1 or len(b) > 1 or masked:
             change = "ambiguous"
         elif not a:
             change = "new"
