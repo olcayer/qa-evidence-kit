@@ -1,0 +1,15 @@
+test_ai_fallback (test_core.EvidenceTests.test_ai_fallback) ... ok
+test_ai_payload (test_core.EvidenceTests.test_ai_payload) ... ok
+test_cli_gate (test_core.EvidenceTests.test_cli_gate) ... ok
+test_fingerprint (test_core.EvidenceTests.test_fingerprint) ... ok
+test_invalid_json (test_core.EvidenceTests.test_invalid_json) ... ok
+test_junit (test_core.EvidenceTests.test_junit) ... ok
+test_playwright (test_core.EvidenceTests.test_playwright) ... ok
+test_redaction (test_core.EvidenceTests.test_redaction) ... ok
+test_unknown (test_core.EvidenceTests.test_unknown) ... ok
+test_xml_dtd (test_core.EvidenceTests.test_xml_dtd) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.007s
+
+OK

@@ -1,0 +1,1 @@
+<testsuite name="Synthetic shop"><testcase classname="cart" name="add item"/><testcase classname="cart" name="total"><failure message="Expected 20 but received 10"/></testcase><testcase name="checkout"><error message="ECONNREFUSED"/></testcase><testcase name="coupon"><skipped/></testcase></testsuite>

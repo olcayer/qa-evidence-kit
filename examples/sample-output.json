@@ -1,0 +1,43 @@
+{
+  "total": 4,
+  "statuses": {
+    "passed": 1,
+    "failed": 2,
+    "skipped": 1
+  },
+  "categories": {
+    "none": 2,
+    "assertion": 1,
+    "network": 1
+  },
+  "tests": [
+    {
+      "name": "cart::add item",
+      "status": "passed",
+      "evidence": "",
+      "category": "none",
+      "fingerprint": "fcf33dfbe13c2354"
+    },
+    {
+      "name": "cart::total",
+      "status": "failed",
+      "evidence": "Expected 20 but received 10 ",
+      "category": "assertion",
+      "fingerprint": "cc684bfcfe158d3f"
+    },
+    {
+      "name": "::checkout",
+      "status": "failed",
+      "evidence": "ECONNREFUSED ",
+      "category": "network",
+      "fingerprint": "e0c3506c924efa4c"
+    },
+    {
+      "name": "::coupon",
+      "status": "skipped",
+      "evidence": "",
+      "category": "none",
+      "fingerprint": "fcf33dfbe13c2354"
+    }
+  ]
+}

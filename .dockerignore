@@ -1,0 +1,4 @@
+*
+!qa_evidence/
+!qa_evidence/*.py
+!Dockerfile
