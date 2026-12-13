@@ -35,3 +35,17 @@ class Aggregation(unittest.TestCase):
             out = Path(d) / "result"
             self.assertEqual(run(J, P, "--format", "junit", "--output", out)[0], 2)
             self.assertFalse(out.exists())
+
+    def test_provenance(self):
+        out = run("--junit", J, "--playwright", P)[1]
+        self.assertNotIn("junit.xml", out)
+        data = json.loads(out)
+        self.assertEqual([s["total"] for s in data["sources"]], [4, 2])
+        self.assertEqual(data["tests"][4]["source"], "source-2")
+
+    def test_limits(self):
+        for key, limit in [("MAX_FILES", 2), ("MAX_BYTES", J.stat().st_size + P.stat().st_size),
+                           ("MAX_ROWS", 6)]:
+            for value, expected in [(limit, 0), (limit - 1, 2)]:
+                with patch("qa_evidence.aggregation." + key, value):
+                    self.assertEqual(run("--junit", J, "--playwright", P)[0], expected)
