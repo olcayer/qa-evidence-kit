@@ -40,7 +40,7 @@ class EvidenceTests(unittest.TestCase):
             self.assertEqual(json.loads(p.read_text())['total'],4)
     def test_ai_payload(self):
         response=MagicMock(); response.__enter__.return_value.read.return_value=b'{"choices":[{"message":{"content":"Review failures"}}]}'
-        with patch.dict(os.environ,{'OPENAI_API_KEY':'fake','OPENAI_MODEL':'test'}),patch('urllib.request.urlopen',return_value=response) as call:
+        with patch.dict(os.environ,{'OPENAI_API_KEY':'fake','OPENAI_MODEL':'test'}),patch('urllib.request.OpenerDirector.open',return_value=response) as call:
             self.assertEqual(advise(summarize([record('PRIVATE_NAME','failed','PRIVATE_TEXT')])), 'Review failures')
             payload=call.call_args.args[0].data
             self.assertNotIn(b'PRIVATE_NAME',payload); self.assertNotIn(b'PRIVATE_TEXT',payload)
